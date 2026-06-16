@@ -1,0 +1,168 @@
+@import "tailwindcss";
+
+:root {
+  --background: 0 0% 100%;
+  --foreground: 222.2 84% 4.9%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: #0b0e14;
+  color: #e7e9ee;
+  overflow: hidden;
+}
+
+/* MapLibre overrides for a dark, minimal look */
+.maplibregl-ctrl-attrib,
+.maplibregl-ctrl-logo {
+  opacity: 0.6;
+}
+
+/* Train / station popup — dark, line-coloured accent */
+.krl-popup .maplibregl-popup-content {
+  background: #161b26;
+  color: #e7e9ee;
+  padding: 0;
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+/* Colour the popup tip to match the dark background, for every anchor */
+.krl-popup .maplibregl-popup-tip {
+  border-top-color: #161b26;
+  border-bottom-color: #161b26;
+  border-left-color: #161b26;
+  border-right-color: #161b26;
+}
+.krl-popup.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.krl-popup.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.krl-popup.maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: #161b26;
+}
+.krl-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.krl-popup.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.krl-popup.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: #161b26;
+}
+.krl-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: #161b26;
+}
+.krl-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: #161b26;
+}
+
+.krl-popup .maplibregl-popup-close-button {
+  color: #8b93a3;
+  font-size: 16px;
+  padding: 0 5px;
+}
+.krl-popup .maplibregl-popup-close-button:hover {
+  background: transparent;
+  color: #fff;
+}
+
+.krl-pop {
+  border-left: 4px solid #fff;
+  padding: 8px 26px 9px 10px;
+}
+.krl-pop-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+}
+.krl-pop-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  display: inline-block;
+}
+.krl-pop-id {
+  margin-left: auto;
+  padding-left: 8px;
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  color: #8b93a3;
+}
+.krl-pop-sub {
+  margin-top: 2px;
+  font-size: 11px;
+  color: #9aa3b2;
+}
+.krl-pop-route {
+  margin-top: 3px;
+  font-size: 12px;
+  color: #c3c9d4;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.krl-pop-arrow {
+  font-weight: 700;
+}
+.krl-pop-dest {
+  font-weight: 600;
+  color: #ffffff;
+}
+.krl-pop-btn {
+  margin-top: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #e7e9ee;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+.krl-pop-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+/* Time scrubber */
+.time-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+  outline: none;
+}
+.time-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid rgba(0, 0, 0, 0.35);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+.time-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid rgba(0, 0, 0, 0.35);
+}
