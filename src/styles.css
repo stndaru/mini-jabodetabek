@@ -17,6 +17,15 @@ body,
   padding: 0;
 }
 
+/* App shell height: use the dynamic viewport so the layout matches the actually
+   visible area on mobile. Plain 100vh is the *large* viewport — it spans behind
+   the browser toolbar and the system nav bar, which clipped the bottom of the
+   cards and the sidebar on Android. 100dvh tracks the visible viewport instead. */
+.app-shell {
+  height: 100vh; /* fallback for browsers without dvh */
+  height: 100dvh;
+}
+
 body {
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   background: #0b0e14;

@@ -162,7 +162,7 @@ export function Home() {
   }, []);
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden">
+    <main className="app-shell relative w-screen overflow-hidden">
       <MapView
         speed={speed}
         playing={playing}
