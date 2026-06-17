@@ -62,6 +62,38 @@ function add3DBuildings(map: maplibregl.Map) {
   }
 }
 
+// Stations are drawn as small rounded squares (vs. the circular trains) so the
+// two read differently on the map. A circle layer can't be square, so we
+// register a canvas-drawn icon image and use it in a symbol layer.
+function addStationIcon(map: maplibregl.Map) {
+  if (map.hasImage("krl-station")) return;
+  const pr = 2; // draw at 2× for crisp edges on HiDPI
+  const size = 12; // logical px (square incl. stroke)
+  const s = size * pr;
+  const stroke = 1.4 * pr;
+  const radius = 1 * pr; // 1px corner radius
+  const canvas = document.createElement("canvas");
+  canvas.width = s;
+  canvas.height = s;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const x0 = stroke / 2;
+  const side = s - stroke;
+  ctx.beginPath();
+  ctx.moveTo(x0 + radius, x0);
+  ctx.arcTo(x0 + side, x0, x0 + side, x0 + side, radius);
+  ctx.arcTo(x0 + side, x0 + side, x0, x0 + side, radius);
+  ctx.arcTo(x0, x0 + side, x0, x0, radius);
+  ctx.arcTo(x0, x0, x0 + side, x0, radius);
+  ctx.closePath();
+  ctx.fillStyle = "#0b0e14";
+  ctx.fill();
+  ctx.lineWidth = stroke;
+  ctx.strokeStyle = "#ffffff";
+  ctx.stroke();
+  map.addImage("krl-station", ctx.getImageData(0, 0, s, s), { pixelRatio: pr });
+}
+
 export function MapView({
   speed,
   playing,
@@ -195,6 +227,7 @@ export function MapView({
       });
 
       // --- Stations ---
+      addStationIcon(map);
       map.addSource("krl-stations", { type: "geojson", data: stationsGeoJSON() });
       // Highlight ring behind the dots for the selected station (all its dots,
       // since interchanges have one dot per serving line sharing the same id).
@@ -214,13 +247,14 @@ export function MapView({
       });
       map.addLayer({
         id: "krl-stations",
-        type: "circle",
+        type: "symbol",
         source: "krl-stations",
-        paint: {
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 1.8, 14, 4.5],
-          "circle-color": "#0b0e14",
-          "circle-stroke-color": "#ffffff",
-          "circle-stroke-width": 1.4,
+        layout: {
+          "icon-image": "krl-station",
+          // Scale the 12px base icon to roughly the old circle's footprint.
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 9, 0.4, 14, 0.85],
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
         },
       });
       map.addLayer({

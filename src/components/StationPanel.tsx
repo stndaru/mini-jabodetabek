@@ -40,10 +40,15 @@ export function StationPanel({
 
   // Past trains are hidden by default; the checkbox reveals them.
   const [showPast, setShowPast] = useState(false);
-  const visibleStops = useMemo(
-    () => (showPast ? stops : stops.filter((s) => s.timeSec > simSeconds)),
-    [stops, showPast, simSeconds],
-  );
+  // Tapping a line chip filters the table to that line (null = all lines).
+  const [lineFilter, setLineFilter] = useState<string | null>(null);
+  useEffect(() => setLineFilter(null), [stationId]); // reset when the station changes
+
+  const visibleStops = useMemo(() => {
+    let v = showPast ? stops : stops.filter((s) => s.timeSec > simSeconds);
+    if (lineFilter) v = v.filter((s) => s.lineName === lineFilter);
+    return v;
+  }, [stops, showPast, simSeconds, lineFilter]);
 
   // Lines that serve this station (deduplicated by name, e.g. both Cikarang loops).
   const lines = useMemo(() => {
@@ -65,7 +70,7 @@ export function StationPanel({
       scrollRef.current.scrollTop = first > 0 ? Math.max(0, first * ROW_H - 80) : 0;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stationId, showPast]);
+  }, [stationId, showPast, lineFilter]);
 
   return (
     <aside className="absolute right-0 top-0 z-20 flex h-full w-[360px] max-w-[85vw] flex-col border-l border-white/10 bg-[#0f131c]/95 backdrop-blur-md">
@@ -83,15 +88,25 @@ export function StationPanel({
           <div className="min-w-0">
           <h2 className="text-lg font-semibold text-white">{station.name}</h2>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {lines.map((l) => (
-              <span
-                key={l.name}
-                className="flex items-center gap-1.5 rounded-full bg-white/5 px-2 py-0.5 text-xs text-white/80"
-              >
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: l.color }} />
-                {l.name}
-              </span>
-            ))}
+            {lines.map((l) => {
+              const active = lineFilter === l.name;
+              return (
+                <button
+                  key={l.name}
+                  onClick={() => setLineFilter(active ? null : l.name)}
+                  aria-pressed={active}
+                  title={active ? `Show all lines` : `Show only ${l.name}`}
+                  className={`flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs transition-colors ${
+                    active
+                      ? "bg-white/20 text-white ring-1 ring-white/50"
+                      : "bg-white/5 text-white/80 hover:bg-white/10"
+                  }`}
+                >
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: l.color }} />
+                  {l.name}
+                </button>
+              );
+            })}
           </div>
           </div>
         </div>
@@ -143,7 +158,11 @@ export function StationPanel({
       <div ref={scrollRef} className="flex-1 overflow-y-auto">
         {visibleStops.length === 0 && (
           <p className="px-4 py-6 text-sm text-white/40">
-            {stops.length === 0 ? "No scheduled trains." : "No upcoming trains."}
+            {stops.length === 0
+              ? "No scheduled trains."
+              : lineFilter
+                ? `No ${showPast ? "" : "upcoming "}${lineFilter} trains.`
+                : `No ${showPast ? "scheduled" : "upcoming"} trains.`}
           </p>
         )}
         {visibleStops.map((s, i) => {
