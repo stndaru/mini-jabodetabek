@@ -56,8 +56,10 @@ export function Overlay({
 
   return (
     // Mobile: a full-width column (lines above the time card). Desktop: the
-    // wrapper dissolves (md:contents) so each card takes its own corner.
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 p-3 md:contents md:p-0">
+    // wrapper dissolves (md:contents) so each card takes its own corner. The
+    // bottom padding adds the device safe-area inset so the cards clear the
+    // Android/iOS system navigation bar instead of sitting under it.
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 p-3 pb-[calc(0.75rem_+_env(safe-area-inset-bottom))] md:contents md:p-0">
       {/* Frosted control panel: title, clock, time slider, playback */}
       <div className="pointer-events-auto order-2 w-full select-none rounded-2xl border border-white/10 bg-white/10 shadow-xl backdrop-blur-md md:absolute md:left-4 md:top-4 md:order-none md:w-72">
         <button
