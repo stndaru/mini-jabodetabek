@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronsRight, Crosshair, X } from "lucide-react";
+import { ArrowLeft, ChevronsRight, Crosshair, X } from "lucide-react";
 import { STATIONS, LINES } from "@/data/krl";
 import { stationSchedule } from "@/lib/simulation";
 
@@ -9,6 +9,8 @@ interface StationPanelProps {
   onClose: () => void;
   /** Collapse the panel to a chip without losing the selection. */
   onMinimize: () => void;
+  /** Go back to the line view this station was opened from (if any). */
+  onBack?: () => void;
   /** Open the train detail view for a train listed here. */
   onSelectTrain: (trainId: string) => void;
   /** Pan the map camera to this station's position. */
@@ -29,6 +31,7 @@ export function StationPanel({
   simSeconds,
   onClose,
   onMinimize,
+  onBack,
   onSelectTrain,
   onViewLocation,
 }: StationPanelProps) {
@@ -67,7 +70,17 @@ export function StationPanel({
   return (
     <aside className="absolute right-0 top-0 z-20 flex h-full w-[360px] max-w-[85vw] flex-col border-l border-white/10 bg-[#0f131c]/95 backdrop-blur-md">
       <div className="flex items-start justify-between gap-2 px-4 pb-3 pt-4">
-        <div>
+        <div className="flex min-w-0 items-start gap-2">
+          {onBack && (
+            <button
+              onClick={onBack}
+              aria-label="Back"
+              className="-ml-1 mt-0.5 rounded-md p-1 text-white/50 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+          )}
+          <div className="min-w-0">
           <h2 className="text-lg font-semibold text-white">{station.name}</h2>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {lines.map((l) => (
@@ -79,6 +92,7 @@ export function StationPanel({
                 {l.name}
               </span>
             ))}
+          </div>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">

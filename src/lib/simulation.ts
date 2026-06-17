@@ -133,6 +133,18 @@ export interface TrainDetail {
 }
 const TRAIN_DETAILS: Record<string, TrainDetail> = {};
 
+// One service on a line — what the line sidebar's train table lists. Whether it
+// is "active" depends on the clock, so that's computed in the UI from sim time.
+export interface LineTrain {
+  id: string;
+  lineId: string;
+  startStation: string;
+  startSec: number;
+  endStation: string;
+  endSec: number;
+}
+const LINE_TRAINS: Record<string, LineTrain[]> = {};
+
 const TRIPS: Trip[] = (timetable as unknown as { trips: RawTrip[] }).trips
   .filter((tr) => PLANS[tr.line] && tr.stops.length >= 2)
   .map((tr) => {
@@ -163,6 +175,14 @@ const TRIPS: Trip[] = (timetable as unknown as { trips: RawTrip[] }).trips
         timeSec: sec,
       })),
     };
+    (LINE_TRAINS[tr.line] ??= []).push({
+      id: tr.id,
+      lineId: tr.line,
+      startStation: stationName(plan.line, stops[0][0]),
+      startSec: stops[0][1],
+      endStation: destination,
+      endSec: stops[stops.length - 1][1],
+    });
     // Expand each scheduled stop into an arrival + departure knot at the same
     // distance, so the train dwells at the platform instead of clipping through.
     // The terminus lingers longer before the trip ends. `prev` keeps the times
@@ -203,6 +223,13 @@ export function stationSchedule(stationId: string): StationStop[] {
 // Full schedule for one train (its ordered station stops), for the train sidebar.
 export function trainDetail(trainId: string): TrainDetail | null {
   return TRAIN_DETAILS[trainId] ?? null;
+}
+
+// Every service across the given line ids (a line + its routings), by start time.
+export function lineTrains(lineIds: string[]): LineTrain[] {
+  const out: LineTrain[] = [];
+  for (const id of lineIds) if (LINE_TRAINS[id]) out.push(...LINE_TRAINS[id]);
+  return out.sort((a, b) => a.startSec - b.startSec);
 }
 
 // Interpolate a [lng,lat] point at along-track distance `dist` (binary search).

@@ -4,7 +4,8 @@ import { MapView } from "@/components/MapView";
 import { Overlay } from "@/components/Overlay";
 import { StationPanel } from "@/components/StationPanel";
 import { TrainPanel } from "@/components/TrainPanel";
-import { LINES, STATIONS } from "@/data/krl";
+import { LinePanel } from "@/components/LinePanel";
+import { LINES, LINE_BY_ID, STATIONS } from "@/data/krl";
 import { DAY_START, DAY_END } from "@/lib/simulation";
 
 // Current Jakarta (WIB, UTC+7) time as seconds since midnight, independent of
@@ -56,11 +57,16 @@ export function Home() {
   const [speed, setSpeed] = useState(saved?.speed ?? 1);
   const [playing, setPlaying] = useState(saved?.playing ?? true);
   const [visibleLines, setVisibleLines] = useState<Set<string> | null>(null);
+  // The sidebar is a small navigation stack: a base panel (line OR station) with
+  // an optional train detail layered on top. `selectedTrain` takes priority,
+  // then `selectedStation`, then `selectedLine`. Keeping the base set lets the
+  // train/station panels offer a "back" to wherever they were opened from.
+  const [selectedLine, setSelectedLine] = useState<string | null>(null);
   const [selectedStation, setSelectedStation] = useState<string | null>(null);
   const [selectedTrain, setSelectedTrain] = useState<string | null>(null);
   const [followTrain, setFollowTrain] = useState<string | null>(null);
   // Minimize collapses the open sidebar to a chip without losing the selection
-  // (so it can be reopened with the same train/station) — handy on mobile.
+  // (so it can be reopened with the same item) — handy on mobile.
   const [minimized, setMinimized] = useState(false);
 
   const seekRef = useRef<((seconds: number) => void) | null>(null);
@@ -74,16 +80,30 @@ export function Home() {
   // A fresh selection always opens expanded.
   useEffect(() => {
     setMinimized(false);
-  }, [selectedTrain, selectedStation]);
+  }, [selectedTrain, selectedStation, selectedLine]);
 
   const closeSidebar = useCallback(() => {
     setSelectedTrain(null);
     setSelectedStation(null);
+    setSelectedLine(null);
   }, []);
 
-  // The sidebar shows a station OR a train. Picking a station drops any open
-  // train; picking a train keeps the station underneath so we can go "back".
+  // Open a line (fresh base).
+  const selectLine = useCallback((id: string) => {
+    setSelectedTrain(null);
+    setSelectedStation(null);
+    setSelectedLine(id);
+  }, []);
+
+  // Open a station from the MAP — a fresh base, no "back" target.
   const selectStation = useCallback((id: string) => {
+    setSelectedTrain(null);
+    setSelectedLine(null);
+    setSelectedStation(id);
+  }, []);
+
+  // Open a station from the LINE panel — keep the line underneath for "back".
+  const selectStationFromLine = useCallback((id: string) => {
     setSelectedTrain(null);
     setSelectedStation(id);
   }, []);
@@ -159,10 +179,11 @@ export function Home() {
         onSpeed={setSpeed}
         onTogglePlay={() => setPlaying((p) => !p)}
         onToggleLine={toggleLine}
+        onSelectLine={selectLine}
         onSeek={handleSeek}
         onLive={handleLive}
       />
-      {(selectedTrain || selectedStation) && minimized ? (
+      {(selectedTrain || selectedStation || selectedLine) && minimized ? (
         // Minimized: a small restore chip that keeps the current selection.
         <div className="pointer-events-auto absolute right-3 top-3 z-20 flex items-center gap-1 rounded-full border border-white/10 bg-[#0f131c]/95 py-1 pl-3 pr-1 shadow-xl backdrop-blur-md">
           <button
@@ -172,11 +193,20 @@ export function Home() {
           >
             {selectedTrain ? (
               <Train className="h-4 w-4 shrink-0 text-white/70" />
-            ) : (
+            ) : selectedStation ? (
               <MapPin className="h-4 w-4 shrink-0 text-white/70" />
+            ) : (
+              <span
+                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                style={{ backgroundColor: LINE_BY_ID[selectedLine!]?.color }}
+              />
             )}
             <span className="max-w-[45vw] truncate font-medium">
-              {selectedTrain ? `Train ${selectedTrain}` : STATIONS[selectedStation!].name}
+              {selectedTrain
+                ? `Train ${selectedTrain}`
+                : selectedStation
+                  ? STATIONS[selectedStation].name
+                  : LINE_BY_ID[selectedLine!]?.name}
             </span>
             <Maximize2 className="h-3.5 w-3.5 shrink-0 text-white/40" />
           </button>
@@ -194,21 +224,33 @@ export function Home() {
           simSeconds={simSeconds}
           onClose={closeSidebar}
           onMinimize={() => setMinimized(true)}
-          onBack={selectedStation ? () => setSelectedTrain(null) : undefined}
+          onBack={
+            selectedStation || selectedLine ? () => setSelectedTrain(null) : undefined
+          }
           following={followTrain === selectedTrain}
           onToggleFollow={() =>
             setFollowTrain((f) => (f === selectedTrain ? null : selectedTrain))
           }
         />
+      ) : selectedStation ? (
+        <StationPanel
+          stationId={selectedStation}
+          simSeconds={simSeconds}
+          onClose={closeSidebar}
+          onMinimize={() => setMinimized(true)}
+          onBack={selectedLine ? () => setSelectedStation(null) : undefined}
+          onSelectTrain={setSelectedTrain}
+          onViewLocation={() => panToStationRef.current?.(selectedStation)}
+        />
       ) : (
-        selectedStation && (
-          <StationPanel
-            stationId={selectedStation}
+        selectedLine && (
+          <LinePanel
+            lineId={selectedLine}
             simSeconds={simSeconds}
-            onClose={() => setSelectedStation(null)}
+            onClose={closeSidebar}
             onMinimize={() => setMinimized(true)}
+            onSelectStation={selectStationFromLine}
             onSelectTrain={setSelectedTrain}
-            onViewLocation={() => panToStationRef.current?.(selectedStation)}
           />
         )
       )}

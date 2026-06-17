@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, Pause, Play, Radio, Train } from "lucide-react";
+import { ChevronDown, ChevronRight, Eye, EyeOff, Pause, Play, Radio, Train } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LINES } from "@/data/krl";
 import { DAY_START, DAY_END } from "@/lib/simulation";
@@ -15,6 +15,8 @@ interface OverlayProps {
   onSpeed: (s: number) => void;
   onTogglePlay: () => void;
   onToggleLine: (ids: string[]) => void;
+  /** Open the line detail sidebar for a clicked legend row. */
+  onSelectLine: (lineId: string) => void;
   onSeek: (seconds: number) => void;
   onLive: () => void;
 }
@@ -44,6 +46,7 @@ export function Overlay({
   onSpeed,
   onTogglePlay,
   onToggleLine,
+  onSelectLine,
   onSeek,
   onLive,
 }: OverlayProps) {
@@ -149,23 +152,38 @@ export function Overlay({
           />
         </button>
         {linesOpen && (
-          <div className="flex flex-col gap-1 px-3 pb-3">
+          <div className="flex flex-col gap-0.5 px-2 pb-3">
             {LINE_GROUPS.map((group) => {
               const on = !visibleLines || group.ids.every((id) => visibleLines.has(id));
               return (
-                <button
+                <div
                   key={group.name}
-                  onClick={() => onToggleLine(group.ids)}
-                  className={`flex items-center gap-2 rounded px-1.5 py-1 text-left text-sm transition-colors hover:bg-white/10 ${
-                    on ? "text-white" : "text-white/35"
-                  }`}
+                  className="flex items-center gap-1 rounded transition-colors hover:bg-white/10"
                 >
-                  <span
-                    className="h-2.5 w-4 shrink-0 rounded-full"
-                    style={{ backgroundColor: group.color, opacity: on ? 1 : 0.3 }}
-                  />
-                  {group.name}
-                </button>
+                  {/* Click the row to open the line's detail sidebar. */}
+                  <button
+                    onClick={() => onSelectLine(group.ids[0])}
+                    className={`flex flex-1 items-center gap-2 px-1.5 py-1 text-left text-sm ${
+                      on ? "text-white" : "text-white/35"
+                    }`}
+                  >
+                    <span
+                      className="h-2.5 w-4 shrink-0 rounded-full"
+                      style={{ backgroundColor: group.color, opacity: on ? 1 : 0.3 }}
+                    />
+                    <span className="flex-1 truncate">{group.name}</span>
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-white/30" />
+                  </button>
+                  {/* Eye toggles the line's visibility on the map. */}
+                  <button
+                    onClick={() => onToggleLine(group.ids)}
+                    aria-label={on ? `Hide ${group.name}` : `Show ${group.name}`}
+                    title={on ? "Hide on map" : "Show on map"}
+                    className="shrink-0 rounded p-1.5 text-white/40 transition-colors hover:bg-white/10 hover:text-white/80"
+                  >
+                    {on ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                  </button>
+                </div>
               );
             })}
           </div>
