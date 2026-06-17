@@ -232,6 +232,22 @@ export function lineTrains(lineIds: string[]): LineTrain[] {
   return out.sort((a, b) => a.startSec - b.startSec);
 }
 
+// Lightweight list of every train, for the search box.
+export interface TrainRef {
+  id: string;
+  lineName: string;
+  origin: string;
+  destination: string;
+}
+export function allTrains(): TrainRef[] {
+  return Object.values(TRAIN_DETAILS).map((d) => ({
+    id: d.id,
+    lineName: d.lineName,
+    origin: d.origin,
+    destination: d.destination,
+  }));
+}
+
 // Interpolate a [lng,lat] point at along-track distance `dist` (binary search).
 function pointAtDistance(coords: [number, number][], cum: number[], dist: number): [number, number] {
   const total = cum[cum.length - 1];

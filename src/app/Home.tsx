@@ -5,6 +5,7 @@ import { Overlay } from "@/components/Overlay";
 import { StationPanel } from "@/components/StationPanel";
 import { TrainPanel } from "@/components/TrainPanel";
 import { LinePanel } from "@/components/LinePanel";
+import { SearchBox } from "@/components/SearchBox";
 import { LINES, LINE_BY_ID, STATIONS } from "@/data/krl";
 import { DAY_START, DAY_END } from "@/lib/simulation";
 
@@ -108,6 +109,13 @@ export function Home() {
     setSelectedStation(id);
   }, []);
 
+  // Open a train as a fresh base (from search) — no "back" target.
+  const selectTrainFresh = useCallback((id: string) => {
+    setSelectedStation(null);
+    setSelectedLine(null);
+    setSelectedTrain(id);
+  }, []);
+
   // Keep the latest config in sessionStorage for soft-refresh restore.
   useEffect(() => {
     try {
@@ -183,42 +191,8 @@ export function Home() {
         onSeek={handleSeek}
         onLive={handleLive}
       />
-      {(selectedTrain || selectedStation || selectedLine) && minimized ? (
-        // Minimized: a small restore chip that keeps the current selection.
-        <div className="pointer-events-auto absolute right-3 top-3 z-20 flex items-center gap-1 rounded-full border border-white/10 bg-[#0f131c]/95 py-1 pl-3 pr-1 shadow-xl backdrop-blur-md">
-          <button
-            onClick={() => setMinimized(false)}
-            className="flex items-center gap-2 text-sm text-white"
-            aria-label="Expand panel"
-          >
-            {selectedTrain ? (
-              <Train className="h-4 w-4 shrink-0 text-white/70" />
-            ) : selectedStation ? (
-              <MapPin className="h-4 w-4 shrink-0 text-white/70" />
-            ) : (
-              <span
-                className="h-2.5 w-2.5 shrink-0 rounded-full"
-                style={{ backgroundColor: LINE_BY_ID[selectedLine!]?.color }}
-              />
-            )}
-            <span className="max-w-[45vw] truncate font-medium">
-              {selectedTrain
-                ? `Train ${selectedTrain}`
-                : selectedStation
-                  ? STATIONS[selectedStation].name
-                  : LINE_BY_ID[selectedLine!]?.name}
-            </span>
-            <Maximize2 className="h-3.5 w-3.5 shrink-0 text-white/40" />
-          </button>
-          <button
-            onClick={closeSidebar}
-            aria-label="Close"
-            className="rounded-full p-1 text-white/50 transition-colors hover:bg-white/10 hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      ) : selectedTrain ? (
+      {/* Full sidebar — a train, station, or line detail. Hidden while minimized. */}
+      {!minimized && selectedTrain ? (
         <TrainPanel
           trainId={selectedTrain}
           simSeconds={simSeconds}
@@ -232,7 +206,7 @@ export function Home() {
             setFollowTrain((f) => (f === selectedTrain ? null : selectedTrain))
           }
         />
-      ) : selectedStation ? (
+      ) : !minimized && selectedStation ? (
         <StationPanel
           stationId={selectedStation}
           simSeconds={simSeconds}
@@ -242,17 +216,59 @@ export function Home() {
           onSelectTrain={setSelectedTrain}
           onViewLocation={() => panToStationRef.current?.(selectedStation)}
         />
-      ) : (
-        selectedLine && (
-          <LinePanel
-            lineId={selectedLine}
-            simSeconds={simSeconds}
-            onClose={closeSidebar}
-            onMinimize={() => setMinimized(true)}
-            onSelectStation={selectStationFromLine}
-            onSelectTrain={setSelectedTrain}
-          />
-        )
+      ) : !minimized && selectedLine ? (
+        <LinePanel
+          lineId={selectedLine}
+          simSeconds={simSeconds}
+          onClose={closeSidebar}
+          onMinimize={() => setMinimized(true)}
+          onSelectStation={selectStationFromLine}
+          onSelectTrain={setSelectedTrain}
+        />
+      ) : null}
+
+      {/* Top-right cluster: the minimized chip (left) + search (rightmost). Shown
+          whenever a full sidebar isn't occupying the right edge. The search icon
+          always sits at the far right; the chip, if any, sits to its left. */}
+      {(minimized || !(selectedTrain || selectedStation || selectedLine)) && (
+        <div className="pointer-events-none absolute right-3 top-3 z-30 flex items-start gap-2">
+          {minimized && (selectedTrain || selectedStation || selectedLine) && (
+            <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-white/10 bg-[#0f131c]/95 py-1 pl-3 pr-1 shadow-xl backdrop-blur-md">
+              <button
+                onClick={() => setMinimized(false)}
+                className="flex items-center gap-2 text-sm text-white"
+                aria-label="Expand panel"
+              >
+                {selectedTrain ? (
+                  <Train className="h-4 w-4 shrink-0 text-white/70" />
+                ) : selectedStation ? (
+                  <MapPin className="h-4 w-4 shrink-0 text-white/70" />
+                ) : (
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: LINE_BY_ID[selectedLine!]?.color }}
+                  />
+                )}
+                <span className="max-w-[40vw] truncate font-medium">
+                  {selectedTrain
+                    ? `Train ${selectedTrain}`
+                    : selectedStation
+                      ? STATIONS[selectedStation].name
+                      : LINE_BY_ID[selectedLine!]?.name}
+                </span>
+                <Maximize2 className="h-3.5 w-3.5 shrink-0 text-white/40" />
+              </button>
+              <button
+                onClick={closeSidebar}
+                aria-label="Close"
+                className="rounded-full p-1 text-white/50 transition-colors hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+          <SearchBox onSelectStation={selectStation} onSelectTrain={selectTrainFresh} />
+        </div>
       )}
     </main>
   );
