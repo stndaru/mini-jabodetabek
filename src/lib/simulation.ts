@@ -20,6 +20,17 @@ export const DAY_START = 3 * 3600; // 03:00
 export const DAY_END = 26 * 3600 + 59 * 60 + 59; // 02:59:59 next day (extended seconds)
 export const DAY_SPAN = DAY_END - DAY_START;
 
+// Station dwell: instead of clipping through a stop at the exact scheduled second,
+// a train reaches the platform ARRIVE_EARLY s before its scheduled time and pulls
+// away DEPART_LATE s after — e.g. a 10:40 stop is occupied from 10:39:50 to
+// 10:40:05. Only the on-map motion uses this; the listed timetables keep the
+// exact scheduled times.
+const ARRIVE_EARLY = 10;
+const DEPART_LATE = 5;
+// At its terminus the train has nowhere to go, so it lingers on the map this long
+// after arriving before disappearing.
+const TERMINUS_LINGER = 15;
+
 export interface Train {
   id: string;
   lineId: string;
@@ -152,6 +163,24 @@ const TRIPS: Trip[] = (timetable as unknown as { trips: RawTrip[] }).trips
         timeSec: sec,
       })),
     };
+    // Expand each scheduled stop into an arrival + departure knot at the same
+    // distance, so the train dwells at the platform instead of clipping through.
+    // The terminus lingers longer before the trip ends. `prev` keeps the times
+    // monotonic even if two scheduled stops are closer than the dwell window.
+    const d: number[] = [];
+    const t: number[] = [];
+    const lastIdx = stops.length - 1;
+    let prev = -Infinity;
+    for (let i = 0; i < stops.length; i++) {
+      const [idx, sec] = stops[i];
+      const dist = plan.stationDist[idx];
+      const arrive = Math.max(sec - ARRIVE_EARLY, prev);
+      const depart = Math.max(sec + (i === lastIdx ? TERMINUS_LINGER : DEPART_LATE), arrive);
+      d.push(dist, dist);
+      t.push(arrive, depart);
+      prev = depart;
+    }
+
     return {
       id: tr.id,
       lineId: tr.line,
@@ -159,8 +188,8 @@ const TRIPS: Trip[] = (timetable as unknown as { trips: RawTrip[] }).trips
       origin: stationName(plan.line, stops[0][0]),
       destination,
       plan,
-      d: stops.map(([idx]) => plan.stationDist[idx]),
-      t: stops.map(([, sec]) => sec),
+      d,
+      t,
     };
   });
 

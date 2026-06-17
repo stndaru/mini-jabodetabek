@@ -7,9 +7,15 @@ type FC = GeoJSON.FeatureCollection;
 
 // One LineString per line, following the real OSM rail geometry.
 export function linesGeoJSON(): FC {
+  // Feature order = paint order: later features sit on top. Draw the Bogor Line
+  // last so its red trunk shows above the Nambo Line (orange) along the long
+  // Jakarta Kota–Citayam section they share.
+  const ordered = [...LINES].sort(
+    (a, b) => Number(a.id === "bogor") - Number(b.id === "bogor"),
+  );
   return {
     type: "FeatureCollection",
-    features: LINES.map((line) => ({
+    features: ordered.map((line) => ({
       type: "Feature",
       properties: { id: line.id, name: line.name, color: line.color },
       geometry: {

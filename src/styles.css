@@ -40,13 +40,9 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.08);
   overflow: hidden;
 }
-/* Colour the popup tip to match the dark background, for every anchor */
-.krl-popup .maplibregl-popup-tip {
-  border-top-color: #161b26;
-  border-bottom-color: #161b26;
-  border-left-color: #161b26;
-  border-right-color: #161b26;
-}
+/* Colour the popup tip to match the dark background. Only the border on the
+   side facing the popup is tinted — the other three stay transparent so the tip
+   renders as a triangle, not a filled square. */
 .krl-popup.maplibregl-popup-anchor-top .maplibregl-popup-tip,
 .krl-popup.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
 .krl-popup.maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
